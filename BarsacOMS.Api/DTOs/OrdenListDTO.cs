@@ -17,6 +17,7 @@ namespace BarsacOMS.Api.DTOs
         public int CantidadPrendas { get; set; }
 
         public decimal ImporteTotal { get; set; }
+        public decimal Descuento { get; set; }
         public decimal Senas { get; set; }
         public decimal? OtrosCobros { get; set; }
         public decimal Saldo { get; set; }

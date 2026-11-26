@@ -238,7 +238,33 @@
                                     </tbody>
                                     <tfoot>
                                         <tr>
-                                            <th colspan="4" class="text-right align-middle">Total General:</th>
+                                            <th colspan="4" class="text-right align-middle">Subtotal:</th>
+                                            <th>
+                                                <input id="subtotalPedido" class="form-control" readonly>
+                                            </th>
+                                            <th></th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="3" class="text-right align-middle">
+                                                Descuento:
+                                                <div class="small text-muted font-weight-normal">No es un cobro: no pasa por ninguna cuenta</div>
+                                            </th>
+                                            <th>
+                                                <div class="input-group">
+                                                    <input type="number" id="descuentoPorc" class="form-control text-right" min="0" max="100" step="0.01" placeholder="0" title="Descuento en %">
+                                                    <div class="input-group-append"><span class="input-group-text">%</span></div>
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div class="input-group">
+                                                    <div class="input-group-prepend"><span class="input-group-text">$</span></div>
+                                                    <input type="number" id="descuento" class="form-control" min="0" step="0.01" placeholder="0" title="Descuento en $">
+                                                </div>
+                                            </th>
+                                            <th></th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="4" class="text-right align-middle">Total:</th>
                                             <th>
                                                 <input id="importeTotal" class="form-control font-weight-bold" readonly>
                                             </th>

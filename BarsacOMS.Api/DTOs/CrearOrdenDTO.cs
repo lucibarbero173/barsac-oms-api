@@ -14,6 +14,9 @@ namespace BarsacOMS.Api.DTOs
 
         public string FormaPago { get; set; } = "efectivo";
 
+        // Descuento en $ sobre la suma de los renglones. Al editar, null = dejar el que tenía.
+        public decimal? Descuento { get; set; }
+
         public List<CrearDetalleDTO> Detalles { get; set; }
     }
 }

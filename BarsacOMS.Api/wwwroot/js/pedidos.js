@@ -94,7 +94,7 @@ function cargarOrdenes() {
                         <td>${o.solicitante}</td>
                         <td>${o.disciplina}</td>
                         <td>${o.cantidadPrendas}</td>
-                        <td>$ ${(o.importeTotal || 0).toLocaleString('es-AR')}</td>
+                        <td>$ ${(o.importeTotal || 0).toLocaleString('es-AR')}${o.descuento ? `<div class="small text-muted" title="Descuento aplicado al pedido">desc. $ ${o.descuento.toLocaleString('es-AR')}</div>` : ''}</td>
                         <td>$ ${(o.senas || 0).toLocaleString('es-AR')}</td>
                         <td>$ ${(o.otrosCobros || 0).toLocaleString('es-AR')}</td>
                         <td>$ ${(o.saldo || 0).toLocaleString('es-AR')}</td>
@@ -330,6 +330,10 @@ async function verOrden(id) {
         const saldoVal = (orden.saldo || 0).toLocaleString('es-AR');
 
         document.getElementById("viewTotalGeneral").innerText = `$${totalGen}`;
+        const descuento = orden.descuento || 0;
+        $('#viewFilasDescuento').toggleClass('d-none', !descuento);
+        document.getElementById("viewSubtotal").innerText = `$${((orden.importeTotal || 0) + descuento).toLocaleString('es-AR')}`;
+        document.getElementById("viewDescuento").innerText = `-$${descuento.toLocaleString('es-AR')}`;
         document.getElementById("viewSenas").innerText = `-$${senasVal}`;
         document.getElementById("viewOtrosCobros").innerText = `-$${otrosCobrosVal}`;
         document.getElementById("viewSaldo").innerText = `$${saldoVal}`;

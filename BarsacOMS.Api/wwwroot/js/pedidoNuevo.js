@@ -1,7 +1,8 @@
 ﻿let productosGlobal = [];
 let idOrdenEdicion = null;
 let cargandoEdicion = false; // Candado para evitar recálculos automáticos indebidos
-let estadoCargado = null; // Estado con el que se abrió el pedido: si no se toca, no se manda (lo mueven las estaciones)
+let estadoCargado = null;
+let descuentoModo = '$'; // '%' = el descuento sigue al porcentaje si cambia el subtotal; '$' = monto fijo // Estado con el que se abrió el pedido: si no se toca, no se manda (lo mueven las estaciones)
 
 // ==========================================
 // FUNCIÓN MAPEADORA DE FORMA DE PAGO (Ámbito Global)
@@ -44,6 +45,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Escuchar eventos
     document.getElementById("clienteSelect")?.addEventListener("change", cargarDatosCliente);
     document.getElementById("formaPago")?.addEventListener("change", recalcularTodosLosPrecios);
+    document.getElementById("descuentoPorc")?.addEventListener("input", () => { descuentoModo = '%'; calcularTotales(); });
+    document.getElementById("descuento")?.addEventListener("input", () => { descuentoModo = '$'; calcularTotales(); });
 
     // Cargar datos en orden
     await cargarClientesSelect();
@@ -272,13 +275,33 @@ function calcularTotales() {
         cantidadTotalPrendas += cant;
     });
 
+    // Descuento: en % o en $ (el otro se calcula solo)
+    const inPorc = document.getElementById("descuentoPorc");
+    const inDesc = document.getElementById("descuento");
+    let descuento = 0;
+    if (inPorc && inDesc) {
+        if (descuentoModo === '%') {
+            const porc = Number(inPorc.value || 0);
+            descuento = Math.round(totalGeneral * porc) / 100;
+            inDesc.value = porc ? descuento : '';
+        } else {
+            descuento = Number(inDesc.value || 0);
+            inPorc.value = descuento && totalGeneral ? Math.round(descuento / totalGeneral * 10000) / 100 : '';
+        }
+        const invalido = descuento < 0 || descuento > totalGeneral;
+        inDesc.classList.toggle('is-invalid', invalido);
+        inPorc.classList.toggle('is-invalid', invalido);
+    }
+    const totalConDescuento = totalGeneral - descuento;
+
     // Lo cobrado viene de la pantalla Cobros (no se edita desde el pedido)
     const cobrado = Number(document.getElementById("cobrado")?.value || 0);
-    const saldo = totalGeneral - cobrado;
+    const saldo = totalConDescuento - cobrado;
 
     if (document.getElementById("totalPrendas")) document.getElementById("totalPrendas").value = cantidadTotalPrendas;
-    if (document.getElementById("importeTotal")) document.getElementById("importeTotal").value = totalGeneral;
-    if (document.getElementById("totalGeneral")) document.getElementById("totalGeneral").value = totalGeneral;
+    if (document.getElementById("subtotalPedido")) document.getElementById("subtotalPedido").value = totalGeneral;
+    if (document.getElementById("importeTotal")) document.getElementById("importeTotal").value = totalConDescuento;
+    if (document.getElementById("totalGeneral")) document.getElementById("totalGeneral").value = totalConDescuento;
     if (document.getElementById("saldo")) document.getElementById("saldo").value = saldo;
 }
 
@@ -320,6 +343,8 @@ async function cargarOrdenParaEditar(id) {
         }
 
         if (document.getElementById("cobrado")) document.getElementById("cobrado").value = (orden.senas || 0) + (orden.otrosCobros || 0);
+        if (document.getElementById("descuento")) document.getElementById("descuento").value = orden.descuento ? orden.descuento : '';
+        descuentoModo = '$';
 
         const tbody = document.getElementById("detalleBody");
         tbody.innerHTML = "";
@@ -446,6 +471,7 @@ async function guardarPedido() {
             // Al editar, si no se cambió el estado va null: así no se pisa lo que avanzaron
             // Diseño, Corte o Control mientras el pedido estaba abierto
             estado: (idOrdenEdicion && document.getElementById("estadoSelect")?.value === estadoCargado) ? null : estadoVal,
+            descuento: Number(document.getElementById("descuento")?.value || 0),
             // Seña y otros cobros ya no se cargan acá: se registran desde Cobros
             detalles: detalles
         };

@@ -820,6 +820,13 @@ namespace BarsacOMS.Api.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("cliente_id");
 
+                    b.Property<decimal>("Descuento")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("descuento");
+
                     b.Property<string>("Disciplina")
                         .IsRequired()
                         .HasColumnType("text")

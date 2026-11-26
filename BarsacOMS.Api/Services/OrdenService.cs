@@ -36,6 +36,7 @@ namespace BarsacOMS.Api.Services
                 Senas = 0,
                 OtrosCobros = 0,
                 FormaPago = dto.FormaPago, // define la lista de precios (efectivo / transferencia)
+                Descuento = dto.Descuento ?? 0,
                 Detalles = new List<DetallePedido>()
             };
 
@@ -74,6 +75,7 @@ namespace BarsacOMS.Api.Services
             if (dto.Estado.HasValue) orden.Estado = dto.Estado.Value;
             // Senas / OtrosCobros no se tocan: solo cambian al registrar, editar o borrar un cobro
             orden.FormaPago = dto.FormaPago;
+            if (dto.Descuento.HasValue) orden.Descuento = dto.Descuento.Value;
 
             // Reemplazar renglones viejos por los nuevos
             _context.Detalles.RemoveRange(orden.Detalles);
@@ -124,6 +126,7 @@ namespace BarsacOMS.Api.Services
                 Disciplina = o.Disciplina ?? "",
                 CantidadPrendas = o.Detalles != null && o.Detalles.Any() ? o.Detalles.Sum(d => d.Cantidad) : 0,
                 ImporteTotal = o.ImporteTotal,
+                Descuento = o.Descuento,
                 Senas = o.Senas ?? 0,
                 OtrosCobros = o.OtrosCobros,
                 Saldo = o.Saldo,
@@ -280,8 +283,15 @@ namespace BarsacOMS.Api.Services
                 }
             }
 
-            orden.ImporteTotal = totalGeneral;
-            orden.Saldo = totalGeneral - (orden.Senas ?? 0) - (orden.OtrosCobros ?? 0);
+            // El descuento se resta del total: no es plata que entró, así que no es un cobro
+            orden.Descuento = Math.Round(orden.Descuento, 2);
+            if (orden.Descuento < 0)
+                throw new InvalidOperationException("El descuento no puede ser negativo.");
+            if (orden.Descuento > totalGeneral)
+                throw new InvalidOperationException($"El descuento ({ControlBorrados.Moneda(orden.Descuento)}) no puede ser mayor que el subtotal del pedido ({ControlBorrados.Moneda(totalGeneral)}).");
+
+            orden.ImporteTotal = totalGeneral - orden.Descuento;
+            orden.Saldo = orden.ImporteTotal - (orden.Senas ?? 0) - (orden.OtrosCobros ?? 0);
         }
     }
 }
