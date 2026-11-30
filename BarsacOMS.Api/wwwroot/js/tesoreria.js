@@ -607,19 +607,29 @@ function armarSelectsColumnas(adivinar) {
     if (!adivinar) return;
 
     const titulosNorm = nombres.map(n => normalizar(n.replace(/^[A-Z]: /, '')));
-    const buscar = (...claves) => titulosNorm.findIndex(n => claves.some(k => n.includes(k)));
+    // Busca por prioridad: la primera clave que aparezca en algún título gana (no la columna
+    // que esté más a la izquierda). Así "TRANSACTION_NET_AMOUNT" le gana a "GROSS_AMOUNT".
+    const buscar = (...claves) => {
+        for (const k of claves) {
+            const i = titulosNorm.findIndex(n => n.includes(k));
+            if (i >= 0) return i;
+        }
+        return -1;
+    };
     const poner = (id, i) => { if (i >= 0) $(id).val(String(i)); };
 
     poner('#mapFecha', buscar('fecha', 'date'));
-    poner('#mapDesc', buscar('descrip', 'concepto', 'detalle', 'movimiento', 'transaction_type', 'referencia', 'description'));
-    poner('#mapSaldo', buscar('saldo', 'balance'));
-    const debito = buscar('debito', 'egreso', 'debe');
-    const credito = buscar('credito', 'ingreso', 'haber');
+    poner('#mapDesc', buscar('descrip', 'concepto', 'detalle', 'movimiento', 'transaction_type', 'tipo de operacion', 'referencia', 'description'));
+    poner('#mapSaldo', buscar('saldo', 'partial_balance', 'balance'));
+    // Débito y crédito en castellano o en inglés (los reportes de Mercado Pago vienen en inglés)
+    const debito = buscar('debito', 'debit', 'egreso', 'debe', 'cargo', 'retiro', 'salida');
+    const credito = buscar('credito', 'credit', 'ingreso', 'haber', 'abono', 'deposito', 'entrada');
+    const importe = buscar('transaction_net_amount', 'net_amount', 'importe', 'monto', 'valor neto', 'amount', 'neto', 'valor');
     if (debito >= 0 && credito >= 0 && debito !== credito) {
         poner('#mapDebito', debito);
         poner('#mapCredito', credito);
     } else {
-        poner('#mapImporte', buscar('importe', 'monto', 'amount', 'net', 'valor'));
+        poner('#mapImporte', importe);
     }
 
     // Si no hay títulos que ayuden: la fecha es la primera columna con fechas
@@ -758,7 +768,11 @@ function renderPrevia(mensaje) {
     const sale = validos.filter(r => r.importe < 0).reduce((s, r) => s + r.importe, 0);
     $('#previaResumen').html(previa.length === 0 ? '' :
         `<b>${validos.length}</b> renglón(es) · Entró <b class="importe-mas">${moneda(entra)}</b> · Salió <b class="importe-menos">${moneda(sale)}</b>` +
-        (invalidos ? ` · <b class="text-danger">${invalidos} con fecha o importe inválido (en rojo): corregilos o quitalos</b>` : ''));
+        (invalidos ? ` · <b class="text-danger">${invalidos} con fecha o importe inválido (en rojo): corregilos o quitalos</b>` : '') +
+        // Un extracto real casi nunca es todo ingresos o todo egresos: suele ser que se eligió mal la columna
+        (validos.length > 2 && (validos.every(r => r.importe > 0) || validos.every(r => r.importe < 0))
+            ? `<div class="alert alert-warning py-1 px-2 mt-2 mb-0"><i class="fas fa-exclamation-triangle mr-1"></i>Todos los movimientos quedaron como <b>${validos[0].importe > 0 ? 'ingresos (+)' : 'egresos (−)'}</b>. Si el extracto tiene entradas y salidas, revisá las columnas de arriba (por ej. elegí <b>Débito</b> y <b>Crédito</b>, o el importe <b>neto con signo</b>) o corregí el signo de cada renglón con <b>±</b>.</div>`
+            : ''));
     $('#txtCargarExtracto').text(`Cargar ${validos.length} movimiento(s) al extracto`);
     $('#btnCargarExtracto').prop('disabled', validos.length === 0 || invalidos > 0);
 }

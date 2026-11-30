@@ -62,10 +62,10 @@ async function cargarPagos() {
                 <tr>
                     <td class="text-center">${sumaPagos.chk(p.id)}</td>
                     <td data-order="${p.fechaFactura || ''}">${fechaFact}</td>
-                    <td class="font-weight-bold">${p.proveedor}${p.pagoModistaId ? ` <span class="badge badge-light border ml-1" title="Generado con Registrar pago en Panel Modistas (${p.cantidadPrendasModista} prendas)"><i class="fas fa-cut mr-1"></i>Liquidación modista</span>` : ''}</td>
+                    <td class="font-weight-bold" data-exportar="${p.proveedor}">${p.proveedor}${p.pagoModistaId ? ` <span class="badge badge-light border ml-1" title="Generado con Registrar pago en Panel Modistas (${p.cantidadPrendasModista} prendas)"><i class="fas fa-cut mr-1"></i>Liquidación modista</span>` : ''}</td>
                     <td><span class="badge badge-secondary px-2 py-1">${p.concepto}</span></td>
                     <td><span class="badge badge-info px-2 py-1">${p.medioPago}</span></td>
-                    <td class="text-right font-weight-bold">$${Number(p.importe).toLocaleString('es-AR', {minimumFractionDigits: 2})}</td>
+                    <td class="text-right font-weight-bold" data-valor="${p.importe}">$${Number(p.importe).toLocaleString('es-AR', {minimumFractionDigits: 2})}</td>
                     <td class="text-center">${badgeEstado}</td>
                     <td>${fechaPag}</td>
                     <td class="text-center font-weight-bold">${mes}</td>
@@ -86,7 +86,26 @@ async function cargarPagos() {
                 url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
             },
             order: [[1, 'desc']],
-            columnDefs: [{ targets: 0, orderable: false, searchable: false }]
+            columnDefs: [{ targets: 0, orderable: false, searchable: false }],
+            dom: 'Bfrtip',
+            buttons: [{
+                extend: 'excelHtml5',
+                text: '<i class="fas fa-file-excel mr-1"></i>Exportar a Excel',
+                className: 'btn btn-success btn-sm',
+                title: 'Pagos y gastos',
+                // Solo lo que se ve con el buscador y los filtros; sin tildes ni acciones
+                exportOptions: {
+                    columns: ':not(.no-exportar)',
+                    modifier: { search: 'applied' },
+                    format: {
+                        body: (data, fila, col, nodo) => {
+                            if (nodo && nodo.dataset && nodo.dataset.valor !== undefined) return Number(nodo.dataset.valor); // importe como número
+                            if (nodo && nodo.dataset && nodo.dataset.exportar !== undefined) return nodo.dataset.exportar;     // proveedor sin la etiqueta
+                            return $('<div>').html(data).text().trim();
+                        }
+                    }
+                }
+            }]
         });
         sumaPagos.actualizar();
 

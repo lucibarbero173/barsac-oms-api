@@ -30,6 +30,7 @@
 
     <!-- Custom styles for this page -->
     <link href="vendor/datatables/dataTables.bootstrap4.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap4.min.css" rel="stylesheet">
 
     <!-- TU CSS PERSONALIZADO -->
     <link href="css/custom-theme.css" rel="stylesheet">
@@ -182,7 +183,7 @@
                                             <th class="text-center">Estado</th>
                                             <th>Fecha Pago</th>
                                             <th class="text-center">Mes</th>
-                                            <th class="text-center">Acciones</th>
+                                            <th class="text-center no-exportar">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody id="pagosBody"></tbody>
@@ -324,6 +325,12 @@
     <!-- Plugins DataTables -->
     <script src="vendor/datatables/jquery.dataTables.min.js"></script>
     <script src="vendor/datatables/dataTables.bootstrap4.min.js"></script>
+
+    <!-- Exportar a Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap4.min.js"></script>
 
     <!-- JS de la vista -->
     <script src="js/pagos.js"></script>
