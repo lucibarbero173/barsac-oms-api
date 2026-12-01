@@ -147,7 +147,11 @@ async function eliminarProducto(id) {
     }
 }
 
-// 6. IMPRIMIR LISTA DE PRECIOS CON EL FORMATO SOLICITADO
+// 6. IMPRIMIR LISTA DE PRECIOS — con la estética del Manual de Marca Barsac
+//    Paleta: Neon Mint #36ECDE (solo acentos, nunca texto sobre blanco), Core Navy #00203F,
+//    negro y blanco (fondo de impresos). Títulos: Magmawave Caps (si está en fonts/, si no
+//    Fira Sans), textos: Fira Sans. Recursos: bloque navy cortado a 12° con filete mint y
+//    franjas de velocidad inclinadas a 12°.
 async function imprimirListaPrecios() {
     try {
         const response = await fetch(API_URL);
@@ -160,98 +164,224 @@ async function imprimirListaPrecios() {
         const fechaActual = new Date();
         const meses = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"];
         const mesAnio = `${meses[fechaActual.getMonth()]} ${fechaActual.getFullYear()}`;
+        const fechaEmision = fechaActual.toLocaleDateString('es-AR');
 
-        let htmlRows = '';
-        productos.forEach(p => {
-            htmlRows += `
+        const precio = (n) => n ? `$ ${Number(n).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : '—';
+        const escapar = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+        const filas = productos.map(p => `
                 <tr>
-                    <td style="padding: 6px 10px; border-bottom: 2px solid #555; text-align: left;">${p.nombre}</td>
-                    <td style="padding: 6px 10px; border-bottom: 2px solid #555; text-align: right;">$${p.precioAdultoEfectivo.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
-                    <td style="padding: 6px 10px; border-bottom: 2px solid #555; text-align: right;">$${p.precioAdultoTransf.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
-                    <td style="padding: 6px 10px; border-bottom: 2px solid #555; text-align: right;">$${p.precioNinoEfectivo.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
-                    <td style="padding: 6px 10px; border-bottom: 2px solid #555; text-align: right;">$${p.precioNinoTransf.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</td>
-                </tr>
-            `;
-        });
+                    <td class="articulo">${escapar(p.nombre)}</td>
+                    <td class="num">${precio(p.precioAdultoEfectivo)}</td>
+                    <td class="num">${precio(p.precioAdultoTransf)}</td>
+                    <td class="num grupo">${precio(p.precioNinoEfectivo)}</td>
+                    <td class="num">${precio(p.precioNinoTransf)}</td>
+                </tr>`).join('');
 
         const ventanaImpresion = window.open('', '_blank');
-        ventanaImpresion.document.write(`
-            <!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <title>Precios de ${mesAnio}</title>
-                <style>
-                    body {
-                        font-family: Arial, sans-serif;
-                        color: #111;
-                        margin: 20px;
-                    }
-                    .header-container {
-                        text-align: center;
-                        margin-bottom: 20px;
-                    }
-                    h2 {
-                        font-size: 22px;
-                        text-transform: uppercase;
-                        letter-spacing: 1px;
-                        margin-bottom: 5px;
-                    }
-                    .subtitle {
-                        font-style: italic;
-                        font-size: 11px;
-                        margin-bottom: 20px;
-                        text-align: center;
-                    }
-                    table {
-                        width: 100%;
-                        border-collapse: collapse;
-                        font-size: 13px;
-                    }
-                    th {
-                        background-color: #dbeafe;
-                        color: #1e3a8a;
-                        text-align: center;
-                        padding: 8px;
-                        border-top: 1px solid #93c5fd;
-                        border-bottom: 2px solid #93c5fd;
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="header-container">
-                    <h2>PRECIOS DE ${mesAnio}</h2>
+        ventanaImpresion.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <base href="${location.origin}/">
+    <title>Lista de precios · ${mesAnio} · Barsac</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Tipografía de títulos del manual. Si se sube el archivo a wwwroot/fonts/, se usa sola. */
+        @font-face {
+            font-family: 'Magmawave Caps';
+            src: url('fonts/MagmawaveCaps.woff2') format('woff2'), url('fonts/MagmawaveCaps.otf') format('opentype'), url('fonts/MagmawaveCaps.ttf') format('truetype');
+            font-display: swap;
+        }
+        :root {
+            --mint: #36ECDE;
+            --navy: #00203F;
+            --negro: #000000;
+            --blanco: #FFFFFF;
+            --gris: #F1F3F6;
+            --linea: #D9DEE5;
+            --texto-suave: #5B6B7D;
+        }
+        @page { size: A4 portrait; margin: 12mm 12mm 16mm; }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: 'Fira Sans', Arial, sans-serif;
+            color: var(--navy);
+            background: var(--blanco);
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .titulo-marca {
+            font-family: 'Magmawave Caps', 'Fira Sans', Arial, sans-serif;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: .04em;
+        }
+
+        /* ===== Encabezado: bloque navy cortado a 12° con filete mint ===== */
+        .encabezado {
+            position: relative;
+            height: 118px;
+            background: var(--negro);
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+        .encabezado .bloque {
+            position: absolute; inset: 0;
+            background: var(--navy);
+            clip-path: polygon(0 0, 78% 0, calc(78% - 25px) 100%, 0 100%); /* corte a ~12° */
+        }
+        .encabezado .filete {
+            position: absolute; top: 0; bottom: 0;
+            left: calc(78% + 6px); width: 7px;
+            background: var(--mint);
+            transform: skewX(-12deg);
+            transform-origin: top;
+        }
+        .encabezado .logo {
+            position: absolute; left: 22px; top: 50%;
+            transform: translateY(-50%);
+            height: 58px; /* isologotipo principal en blanco (mín. 120 px de ancho: acá ~177 px) */
+        }
+        .encabezado .titulos {
+            position: absolute; left: 236px; top: 50%;
+            transform: translateY(-50%);
+            color: var(--blanco);
+        }
+        .rotulo {
+            font-size: 9.5px; font-weight: 600;
+            letter-spacing: .28em; text-transform: uppercase;
+            color: var(--mint); /* mint sobre navy: permitido */
+            margin-bottom: 4px;
+        }
+        .encabezado h1 { margin: 0; font-size: 30px; line-height: 1; color: var(--blanco); }
+        .encabezado .emision { margin-top: 6px; font-size: 10px; color: #B8C4D2; letter-spacing: .06em; }
+        /* Franjas de velocidad: 4, en mint, inclinadas a 12°, de mayor a menor */
+        .franjas { position: absolute; right: 30px; bottom: 22px; display: flex; align-items: flex-end; gap: 9px; }
+        .franjas span { display: block; width: 6px; background: var(--mint); transform: skewX(-12deg); }
+        .franjas span:nth-child(1) { height: 64px; }
+        .franjas span:nth-child(2) { height: 50px; }
+        .franjas span:nth-child(3) { height: 36px; }
+        .franjas span:nth-child(4) { height: 22px; }
+
+        /* ===== Condiciones ===== */
+        .condiciones {
+            display: flex; flex-wrap: wrap; gap: 6px 18px;
+            font-size: 9.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+            color: var(--navy);
+            padding: 0 2px 10px;
+            border-bottom: 2px solid var(--navy);
+            margin-bottom: 0;
+        }
+        .condiciones span::before {
+            content: ''; display: inline-block; width: 4px; height: 10px; margin-right: 7px;
+            background: var(--mint); transform: skewX(-12deg); vertical-align: -1px;
+        }
+
+        /* ===== Tabla ===== */
+        table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+        thead { display: table-header-group; } /* se repite en cada hoja */
+        thead th {
+            background: var(--navy); color: var(--blanco);
+            font-weight: 600; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase;
+            padding: 7px 10px;
+        }
+        thead tr.grupos th { font-size: 11px; letter-spacing: .2em; padding-top: 9px; padding-bottom: 3px; }
+        thead tr.grupos th.grupo-titulo { border-bottom: 2px solid var(--mint); }
+        thead tr.medios th { color: #C9D3DF; font-weight: 400; padding-top: 4px; }
+        thead th.articulo-titulo { text-align: left; vertical-align: bottom; width: 40%; }
+        thead th.sep { border-left: 3px solid var(--blanco); }
+        tbody tr { page-break-inside: avoid; break-inside: avoid; }
+        tbody tr:nth-child(even) td { background: var(--gris); }
+        tbody td { padding: 5px 10px; border-bottom: 1px solid var(--linea); }
+        td.articulo { font-weight: 600; }
+        td.num { text-align: right; font-variant-numeric: tabular-nums; width: 15%; white-space: nowrap; }
+        td.grupo { border-left: 3px solid var(--blanco); }
+
+        /* ===== Pie: va en el tfoot, así se repite al final de cada hoja ===== */
+        tfoot { display: table-footer-group; }
+        tfoot td { padding: 10px 0 0; border: 0; background: transparent !important; }
+        .pie {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 8.5px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase;
+            color: var(--texto-suave);
+            border-top: 1px solid var(--linea);
+            padding-top: 5px;
+        }
+        .pie .marca { color: var(--navy); }
+        .pie .marca::before {
+            content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 8px;
+            background: var(--mint); transform: skewX(-12deg); vertical-align: 2px;
+        }
+        @media screen {
+            body { max-width: 210mm; margin: 16px auto; padding: 0 12mm 30mm; }
+        }
+    </style>
+</head>
+<body>
+    <header class="encabezado">
+        <div class="bloque"></div>
+        <div class="filete"></div>
+        <img class="logo" src="img/isologotipo-blanco.png" alt="Barsac">
+        <div class="titulos">
+            <div class="rotulo">Lista de precios</div>
+            <h1 class="titulo-marca">${mesAnio}</h1>
+            <div class="emision">Emitida el ${fechaEmision}</div>
+        </div>
+        <div class="franjas"><span></span><span></span><span></span><span></span></div>
+    </header>
+
+    <div class="condiciones">
+        <span>Precios sin IVA</span>
+        <span>Válidos por 7 días</span>
+        <span>Se congelan con la seña del trabajo</span>
+    </div>
+
+    <table>
+        <thead>
+            <tr class="grupos">
+                <th rowspan="2" class="articulo-titulo">Artículo</th>
+                <th colspan="2" class="grupo-titulo">Adultos</th>
+                <th colspan="2" class="grupo-titulo sep">Niños</th>
+            </tr>
+            <tr class="medios">
+                <th>Efectivo</th>
+                <th>Transferencia</th>
+                <th class="sep">Efectivo</th>
+                <th>Transferencia</th>
+            </tr>
+        </thead>
+        <tbody>${filas}
+        </tbody>
+        <tfoot>
+            <tr><td colspan="5">
+                <div class="pie">
+                    <span class="marca">Barsac · Indumentaria deportiva</span>
+                    <span>Rafaela · Santa Fe</span>
                 </div>
-                <div class="subtitle">
-                    LOS PRECIOS SE CONGELAN CON LA SEÑA DEL TRABAJO A REALIZAR - PRECIOS VALIDOS SOLO POR 7 DÍAS - SIN IVA
-                </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th rowspan="2" style="width: 40%; vertical-align: middle; text-align: left; padding-left: 10px;">Artículo</th>
-                            <th colspan="2" style="width: 30%;">Adultos</th>
-                            <th colspan="2" style="width: 30%;">Niños</th>
-                        </tr>
-                        <tr>
-                            <th style="width: 15%;">Efectivo</th>
-                            <th style="width: 15%;">Transferencia</th>
-                            <th style="width: 15%;">Efectivo</th>
-                            <th style="width: 15%;">Transferencia</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${htmlRows}
-                    </tbody>
-                </table>
-            </body>
-            </html>
-        `);
+            </td></tr>
+        </tfoot>
+    </table>
+</body>
+</html>`);
         ventanaImpresion.document.close();
         ventanaImpresion.focus();
-        setTimeout(() => {
+
+        // Esperar a que carguen el logo y las tipografías antes de imprimir
+        const listo = async () => {
+            try {
+                const img = ventanaImpresion.document.querySelector('.logo');
+                if (img && !img.complete) await new Promise(r => { img.onload = img.onerror = r; });
+                if (ventanaImpresion.document.fonts) await ventanaImpresion.document.fonts.ready;
+            } catch { /* si algo falla, se imprime igual */ }
             ventanaImpresion.print();
             ventanaImpresion.close();
-        }, 350);
+        };
+        setTimeout(listo, 300);
 
     } catch (error) {
         console.error('Error al generar la impresión:', error);
