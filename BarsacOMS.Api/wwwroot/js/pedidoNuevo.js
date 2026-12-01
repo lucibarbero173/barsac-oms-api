@@ -47,6 +47,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("formaPago")?.addEventListener("change", recalcularTodosLosPrecios);
     document.getElementById("descuentoPorc")?.addEventListener("input", () => { descuentoModo = '%'; calcularTotales(); });
     document.getElementById("descuento")?.addEventListener("input", () => { descuentoModo = '$'; calcularTotales(); });
+    document.getElementById("conIva")?.addEventListener("change", () => {
+        document.getElementById("ivaPorcentaje").disabled = !document.getElementById("conIva").checked;
+        calcularTotales();
+    });
+    document.getElementById("ivaPorcentaje")?.addEventListener("change", calcularTotales);
 
     // Cargar datos en orden
     await cargarClientesSelect();
@@ -292,7 +297,12 @@ function calcularTotales() {
         inDesc.classList.toggle('is-invalid', invalido);
         inPorc.classList.toggle('is-invalid', invalido);
     }
-    const totalConDescuento = totalGeneral - descuento;
+    // IVA (si se factura): sobre el subtotal menos el descuento
+    const ivaPorc = document.getElementById("conIva")?.checked ? Number(document.getElementById("ivaPorcentaje")?.value || 0) : 0;
+    const iva = Math.round((totalGeneral - descuento) * ivaPorc) / 100;
+    if (document.getElementById("ivaMonto")) document.getElementById("ivaMonto").value = iva;
+
+    const totalConDescuento = totalGeneral - descuento + iva;
 
     // Lo cobrado viene de la pantalla Cobros (no se edita desde el pedido)
     const cobrado = Number(document.getElementById("cobrado")?.value || 0);
@@ -345,6 +355,17 @@ async function cargarOrdenParaEditar(id) {
         if (document.getElementById("cobrado")) document.getElementById("cobrado").value = (orden.senas || 0) + (orden.otrosCobros || 0);
         if (document.getElementById("descuento")) document.getElementById("descuento").value = orden.descuento ? orden.descuento : '';
         descuentoModo = '$';
+        if (document.getElementById("conIva")) {
+            const porc = Number(orden.ivaPorcentaje || 0);
+            document.getElementById("conIva").checked = porc > 0;
+            document.getElementById("ivaPorcentaje").disabled = porc <= 0;
+            if (porc > 0) {
+                const sel = document.getElementById("ivaPorcentaje");
+                // Si tenía una alícuota que no está en la lista, se agrega para no perderla
+                if (![...sel.options].some(o => Number(o.value) === porc)) sel.add(new Option(`${porc}%`, String(porc)));
+                sel.value = [...sel.options].find(o => Number(o.value) === porc).value;
+            }
+        }
 
         const tbody = document.getElementById("detalleBody");
         tbody.innerHTML = "";
@@ -472,6 +493,7 @@ async function guardarPedido() {
             // Diseño, Corte o Control mientras el pedido estaba abierto
             estado: (idOrdenEdicion && document.getElementById("estadoSelect")?.value === estadoCargado) ? null : estadoVal,
             descuento: Number(document.getElementById("descuento")?.value || 0),
+            ivaPorcentaje: document.getElementById("conIva")?.checked ? Number(document.getElementById("ivaPorcentaje")?.value || 0) : 0,
             // Seña y otros cobros ya no se cargan acá: se registran desde Cobros
             detalles: detalles
         };

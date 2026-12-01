@@ -853,6 +853,20 @@ namespace BarsacOMS.Api.Migrations
                         .HasColumnType("numeric")
                         .HasColumnName("importe_total");
 
+                    b.Property<decimal>("Iva")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("iva");
+
+                    b.Property<decimal>("IvaPorcentaje")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("iva_porcentaje");
+
                     b.Property<string>("ListaPrecios")
                         .IsRequired()
                         .HasColumnType("text")

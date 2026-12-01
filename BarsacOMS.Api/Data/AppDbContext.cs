@@ -220,6 +220,8 @@ namespace BarsacOMS.Api.Data
 
                 entity.Property(e => e.ImporteTotal).HasColumnName("importe_total");
                 entity.Property(e => e.Descuento).HasColumnName("descuento").HasPrecision(18, 2).HasDefaultValue(0m);
+                entity.Property(e => e.IvaPorcentaje).HasColumnName("iva_porcentaje").HasPrecision(5, 2).HasDefaultValue(0m);
+                entity.Property(e => e.Iva).HasColumnName("iva").HasPrecision(18, 2).HasDefaultValue(0m);
                 entity.Property(e => e.Senas).HasColumnName("senas");
                 entity.Property(e => e.OtrosCobros).HasColumnName("otros_cobros");
                 entity.Property(e => e.Saldo).HasColumnName("saldo");

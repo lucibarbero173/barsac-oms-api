@@ -30,12 +30,17 @@
         public string FormaPago { get; set; } = "efectivo";
 
         // Totales
-        // Ya con el descuento restado: es lo que el cliente tiene que pagar (lo usan el saldo,
-        // Estadísticas, etc.). Subtotal = ImporteTotal + Descuento = la suma de los renglones.
+        // Lo que el cliente tiene que pagar (lo usan el saldo, Estadísticas, etc.):
+        // ImporteTotal = Subtotal (suma de los renglones) - Descuento + Iva.
         public decimal ImporteTotal { get; set; }
 
         // Descuento sobre el pedido (en $). No es un cobro: no pasa por ninguna cuenta.
         public decimal Descuento { get; set; }
+
+        // Pedidos que se facturan con IVA: alícuota (0 = sin IVA, 21, 10.5) y el monto que se
+        // suma, calculado sobre el subtotal menos el descuento.
+        public decimal IvaPorcentaje { get; set; }
+        public decimal Iva { get; set; }
 
         public decimal? Senas { get; set; }
 

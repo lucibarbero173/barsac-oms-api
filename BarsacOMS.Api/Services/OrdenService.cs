@@ -37,6 +37,7 @@ namespace BarsacOMS.Api.Services
                 OtrosCobros = 0,
                 FormaPago = dto.FormaPago, // define la lista de precios (efectivo / transferencia)
                 Descuento = dto.Descuento ?? 0,
+                IvaPorcentaje = dto.IvaPorcentaje ?? 0,
                 Detalles = new List<DetallePedido>()
             };
 
@@ -76,6 +77,7 @@ namespace BarsacOMS.Api.Services
             // Senas / OtrosCobros no se tocan: solo cambian al registrar, editar o borrar un cobro
             orden.FormaPago = dto.FormaPago;
             if (dto.Descuento.HasValue) orden.Descuento = dto.Descuento.Value;
+            if (dto.IvaPorcentaje.HasValue) orden.IvaPorcentaje = dto.IvaPorcentaje.Value;
 
             // Reemplazar renglones viejos por los nuevos
             _context.Detalles.RemoveRange(orden.Detalles);
@@ -127,6 +129,8 @@ namespace BarsacOMS.Api.Services
                 CantidadPrendas = o.Detalles != null && o.Detalles.Any() ? o.Detalles.Sum(d => d.Cantidad) : 0,
                 ImporteTotal = o.ImporteTotal,
                 Descuento = o.Descuento,
+                IvaPorcentaje = o.IvaPorcentaje,
+                Iva = o.Iva,
                 Senas = o.Senas ?? 0,
                 OtrosCobros = o.OtrosCobros,
                 Saldo = o.Saldo,
@@ -290,7 +294,13 @@ namespace BarsacOMS.Api.Services
             if (orden.Descuento > totalGeneral)
                 throw new InvalidOperationException($"El descuento ({ControlBorrados.Moneda(orden.Descuento)}) no puede ser mayor que el subtotal del pedido ({ControlBorrados.Moneda(totalGeneral)}).");
 
-            orden.ImporteTotal = totalGeneral - orden.Descuento;
+            // IVA (pedidos que se facturan): sobre lo que queda después del descuento
+            orden.IvaPorcentaje = Math.Round(orden.IvaPorcentaje, 2);
+            if (orden.IvaPorcentaje < 0 || orden.IvaPorcentaje > 100)
+                throw new InvalidOperationException("La alícuota de IVA tiene que estar entre 0 y 100%.");
+            orden.Iva = Math.Round((totalGeneral - orden.Descuento) * orden.IvaPorcentaje / 100m, 2);
+
+            orden.ImporteTotal = totalGeneral - orden.Descuento + orden.Iva;
             orden.Saldo = orden.ImporteTotal - (orden.Senas ?? 0) - (orden.OtrosCobros ?? 0);
         }
     }

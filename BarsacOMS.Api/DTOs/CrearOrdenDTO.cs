@@ -17,6 +17,9 @@ namespace BarsacOMS.Api.DTOs
         // Descuento en $ sobre la suma de los renglones. Al editar, null = dejar el que tenía.
         public decimal? Descuento { get; set; }
 
+        // Alícuota de IVA (0 = sin IVA). Al editar, null = dejar la que tenía.
+        public decimal? IvaPorcentaje { get; set; }
+
         public List<CrearDetalleDTO> Detalles { get; set; }
     }
 }

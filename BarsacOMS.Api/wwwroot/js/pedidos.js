@@ -94,7 +94,7 @@ function cargarOrdenes() {
                         <td>${o.solicitante}</td>
                         <td>${o.disciplina}</td>
                         <td>${o.cantidadPrendas}</td>
-                        <td>$ ${(o.importeTotal || 0).toLocaleString('es-AR')}${o.descuento ? `<div class="small text-muted" title="Descuento aplicado al pedido">desc. $ ${o.descuento.toLocaleString('es-AR')}</div>` : ''}</td>
+                        <td>$ ${(o.importeTotal || 0).toLocaleString('es-AR')}${o.descuento ? `<div class="small text-muted" title="Descuento aplicado al pedido">desc. $ ${o.descuento.toLocaleString('es-AR')}</div>` : ''}${o.iva ? `<div class="small text-muted" title="Se factura con IVA">c/IVA ${o.ivaPorcentaje.toLocaleString('es-AR')}%</div>` : ''}</td>
                         <td>$ ${(o.senas || 0).toLocaleString('es-AR')}</td>
                         <td>$ ${(o.otrosCobros || 0).toLocaleString('es-AR')}</td>
                         <td>$ ${(o.saldo || 0).toLocaleString('es-AR')}</td>
@@ -331,9 +331,14 @@ async function verOrden(id) {
 
         document.getElementById("viewTotalGeneral").innerText = `$${totalGen}`;
         const descuento = orden.descuento || 0;
-        $('#viewFilasDescuento').toggleClass('d-none', !descuento);
-        document.getElementById("viewSubtotal").innerText = `$${((orden.importeTotal || 0) + descuento).toLocaleString('es-AR')}`;
+        const iva = orden.iva || 0;
+        $('#viewFilasDescuento').toggleClass('d-none', !descuento && !iva);
+        $('#viewFilaDescuento').toggleClass('d-none', !descuento);
+        $('#viewFilaIva').toggleClass('d-none', !iva);
+        document.getElementById("viewSubtotal").innerText = `$${((orden.importeTotal || 0) + descuento - iva).toLocaleString('es-AR')}`;
         document.getElementById("viewDescuento").innerText = `-$${descuento.toLocaleString('es-AR')}`;
+        document.getElementById("viewIvaTitulo").innerText = `IVA (${(orden.ivaPorcentaje || 0).toLocaleString('es-AR')}%):`;
+        document.getElementById("viewIva").innerText = `+$${iva.toLocaleString('es-AR')}`;
         document.getElementById("viewSenas").innerText = `-$${senasVal}`;
         document.getElementById("viewOtrosCobros").innerText = `-$${otrosCobrosVal}`;
         document.getElementById("viewSaldo").innerText = `$${saldoVal}`;
