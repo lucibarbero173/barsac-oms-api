@@ -297,6 +297,9 @@ async function cargarTablaFichas() {
                     <i class="fas fa-boxes"></i>
                 </button>
                 ${botonEntregarFicha}
+                ${puedeEliminarFichas ? `<button class="btn btn-danger btn-circle btn-sm ml-1" onclick="eliminarFicha(${ficha.id}, this)" title="Eliminar ficha (solo si todavía no tiene avance)">
+                    <i class="fas fa-trash"></i>
+                </button>` : ''}
             `;
 
             table.row.add([
@@ -437,6 +440,29 @@ function eliminarFilaPrenda(filaId) {
 }
 
 // Guardar con validación estricta de topes por producto según la orden
+// Eliminar ficha: el servidor no deja si ya tiene avance (diseño, impresión, corte, modista,
+// cosido o control) y explica qué tiene. Lo pueden hacer los mismos roles que crean fichas.
+const puedeEliminarFichas = ['admin', 'super', 'gestion'].includes(localStorage.getItem('usuarioRol'));
+
+async function eliminarFicha(idFicha, boton) {
+    if (!confirm(`¿Eliminar la Ficha #${idFicha}?\n\nSe borran sus renglones y prendas. Si ya tiene avance (diseño, corte, modista, cosido o control) no se va a poder.`)) return;
+
+    await ejecutarUnaVez(boton, async () => {
+        try {
+            const res = await fetch(`/api/FichaProduccion/${idFicha}`, { method: 'DELETE' });
+            if (!res.ok) {
+                const motivo = await res.text().catch(() => '');
+                alert(motivo || 'No se pudo eliminar la ficha.');
+                return;
+            }
+            await cargarTablaFichas();
+        } catch (error) {
+            console.error(error);
+            alert('No se pudo eliminar la ficha.');
+        }
+    });
+}
+
 async function guardarFicha() {
     const ordenId = parseInt($('#selectPedido').val());
     const modista = $('#inputModista').val(); // solo informativo: en la edición el backend lo ignora

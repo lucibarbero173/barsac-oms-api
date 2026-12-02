@@ -460,3 +460,67 @@ window.crearSumaSeleccion = function (cfg) {
         limpiar
     };
 };
+
+
+// =====================================================
+// RED DE SEGURIDAD CONTRA EL DOBLE CLIC (todas las pantallas)
+// Cuando un botón manda a guardar algo (POST/PUT/PATCH/DELETE), queda deshabilitado hasta que
+// llega la respuesta. Cubre también los botones que no usan ejecutarUnaVez.
+// =====================================================
+(function () {
+    let ultimoBoton = null;
+    let ultimoClic = 0;
+    const enVuelo = new Map(); // botón -> cantidad de guardados en curso
+
+    // Recordar qué botón se tocó (antes que su propio onclick)
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('button, input[type="submit"]');
+        if (!b) return;
+        // Si ese botón ya está guardando, el clic de más no hace nada
+        if (enVuelo.get(b)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
+        ultimoBoton = b;
+        ultimoClic = Date.now();
+    }, true);
+
+    // Al mandar un formulario con Enter, el "botón" es el de submit del formulario
+    document.addEventListener('submit', (e) => {
+        const b = e.submitter || (e.target.querySelector && e.target.querySelector('button[type="submit"], input[type="submit"]'));
+        if (!b) return;
+        if (enVuelo.get(b)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+        ultimoBoton = b;
+        ultimoClic = Date.now();
+    }, true);
+
+    const fetchOriginal = window.fetch;
+    window.fetch = function (recurso, opciones) {
+        const metodo = ((opciones && opciones.method) || (recurso && recurso.method) || 'GET').toUpperCase();
+        const guarda = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo);
+        // Solo si el guardado sale de un clic reciente (no de procesos automáticos como el chat)
+        const boton = guarda && ultimoBoton && document.contains(ultimoBoton) && (Date.now() - ultimoClic) < 4000 ? ultimoBoton : null;
+
+        if (boton) {
+            enVuelo.set(boton, (enVuelo.get(boton) || 0) + 1);
+            if (!boton.disabled) { boton.disabled = true; boton.dataset.bloqueadoPorRed = '1'; }
+        }
+
+        const promesa = fetchOriginal.apply(this, arguments);
+        if (!boton) return promesa;
+
+        const liberar = () => {
+            const n = (enVuelo.get(boton) || 1) - 1;
+            if (n > 0) { enVuelo.set(boton, n); return; }
+            enVuelo.delete(boton);
+            if (boton.dataset.bloqueadoPorRed === '1') {
+                delete boton.dataset.bloqueadoPorRed;
+                // ejecutarUnaVez libera el suyo; acá solo el que bloqueó la red
+                if (boton.dataset.ocupado !== '1') boton.disabled = false;
+            }
+        };
+        promesa.then(liberar, liberar);
+        return promesa;
+    };
+})();
